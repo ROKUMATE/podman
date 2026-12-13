@@ -142,7 +142,19 @@ func securityConfigureGenerator(s *specgen.SpecGenerator, g *generate.Generator,
 				}
 			}
 			if len(privCapsRequired) == 0 {
-				caplist = capsRequired
+				// The image label narrows the default set, but
+				// capabilities the user explicitly added or dropped
+				// with --cap-add and --cap-drop still apply.
+				labelCaps, err := capabilities.MergeCapabilities(capsRequired, s.CapAdd, s.CapDrop)
+				if err != nil {
+					return err
+				}
+				caplist = nil
+				for _, c := range labelCaps {
+					if _, ok := boundingCaps[c]; ok {
+						caplist = append(caplist, c)
+					}
+				}
 			} else {
 				logrus.Errorf("Capabilities requested by user or image are not allowed by default: %q", strings.Join(privCapsRequired, ","))
 			}
